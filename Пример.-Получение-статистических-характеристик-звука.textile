@@ -1,0 +1,55 @@
+В данном примере будет показано как с помощью AI.MathMod получить ряд статистических характеристик звука, которые в дальнейшем можно будет использовать как для распознавания звука, так и для анализа случайного процесса.
+
+Код представлен ниже:
+
+<pre><code>
+using System;
+using AI.MathMod;
+
+namespace Voice
+{
+	class Program
+	{
+		public static void Main(string[] args)
+		{
+			
+			string path = "1.wav"; // путь до файла со звуком
+			Console.Write("Звук [{0}] загружен",path); // Вывод в консоль информации, что звук загружен, на место {0} подставляется содержимое path
+			
+			Sound snd = new Sound(); // загрузчик звука
+			Vector vect = snd.SoundLoad(path); // чтение звукового файла в вектор
+			
+			
+			Statistic stat = new Statistic(vect); // Получение статистик из вектора
+			
+			double m = stat.Expected; // Математическое ожидание(среднее арифметическое)
+			double d = stat.Dispersia; // Дисперсия(разброс)
+			double exess = stat.Excess(); // Экцесс — крутость распределения
+			double asymmetry = stat.Asymmetry(); // Асимметрия
+			double max = stat.MaxValue; // максимальное значение
+			double min = stat.MinValue; // Минимальное значение
+			double r = max-min; // размах значений(диапазон)
+			
+			// Формирование строки
+			string str = 
+				"\n\n\n\tМатематическое ожидание: "+ m +
+				"\n\tДисперсия: "+ d +
+				"\n\tЭксцесс: "+ exess +
+				"\n\tАсимметрия: "+ asymmetry +
+				"\n\tМаксимальное значение: "+ max +
+				"\n\tМинимальное значение: "+ min +
+				"\n\tРазмах: "+ r;
+			
+			
+			// Вывод строки в консоль
+			Console.WriteLine(str);
+			
+			
+			Console.ReadKey(true);
+		}
+	}
+} 
+</code></pre>
+
+Результат работы программы:
+!https://pp.userapi.com/c846021/v846021066/a3baf/AW3myjZwai8.jpg(Результат)!
