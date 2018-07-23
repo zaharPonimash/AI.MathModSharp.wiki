@@ -1,0 +1,35 @@
+Здесь рассмотрено простое приложение для загрузки и воспроизведения 16-ти битного звука из wav файла с помощью библиотеки AI.MathMod.
+
+Код ниже:
+
+<pre><code>
+using System;
+using AI.MathMod; // Подключение мат. библиотеки
+
+namespace Voice
+{
+	class Program
+	{
+		public static void Main(string[] args)
+		{
+			
+			string path = "1.wav"; // путь до файла со звуком
+			int fd; // частота дискретизации 
+			
+			Sound snd = new Sound(); // работа с wav форматом
+			Vector vect = snd.SoundLoad(path); // чтение звукового файла в вектор
+			
+			fd = snd.sampleRate; // запись частоты дискретизации
+			
+			vect.PlayVector(fd); // Воспроизведение звука с заданной частотой дискретизации
+			
+			Console.Write("Звук [{0}] загружен",path); // Вывод в консоль информации, что звук загружен, на место {0} подставляется содержимое path
+			Console.ReadKey(true);
+		}
+	}
+}
+</code></pre>
+
+
+Результат работы программы воспроизведение звука и вывод в консоль следующего сообщения:
+!https://pp.userapi.com/c846021/v846021244/a50a7/trBX-fy29dw.jpg(Вывод в консоль)!
