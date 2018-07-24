@@ -1,0 +1,46 @@
+Гамма-фильтрацией называется нелинейное изменение яркости пикселей, еще называют нелинейным контрастированием. В этом примере рассмотрим выполнение гамма-фильтрации с помощью сигмоидальной функции. График сигмоидальной функции представлен ниже: 
+!https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Logistic-curve.png/256px-Logistic-curve.png(Сигмоида)!
+
+Для эксперимента возьмем это фото с котятами: 
+!https://cdn.pixabay.com/photo/2018/07/13/10/17/cat-3535399_960_720.jpg(Котята)!
+
+Далее к каждому пикселю применим изменение яркости(добавление вычитание числа), контрастирование(умножение на число) и сигмоиду, после чего сохраним результат. 
+Помимо ссылки на AI.MathMod необходимо добавить ссылку на System.Drawing.
+!https://pp.userapi.com/c847021/v847021044/a6cc9/faoTNFKWx3Q.jpg(добавление ссылки)!
+
+Код программы представлен ниже:
+<pre><code>using System;
+using System.Drawing;
+using AI.MathMod;
+using AI.MathMod.ComputerVision; // Пространство имен, которое отвечает за компьютерное зрение
+using AI.MathMod.AdditionalFunctions; // Доп. ф-ии (сигмоида и т.п.)
+
+
+namespace GammaFilter
+{
+	class Program
+	{
+		public static void Main(string[] args)
+		{
+			string pathImg = "1.jpg"; // Путь до картинки
+			Bitmap bmp = ImgConverter.LoadBitmap(pathImg); // Загрузка картинки
+			Tensor img = ImgConverter.BmpToTensor(bmp); // Преобразование картинки в тензор, где в глубину идут каналы rgb
+			
+			img *= 8; // Контрастирование
+			img -= 4; // Уменьшение яркости
+			
+			img = NeuroFunc.Sigmoid(img); // гамма-фильтрация
+			
+			bmp = ImgConverter.TensorToBitmap(img); // Тензор в картинку
+			
+			bmp.Save("2.jpg"); // Сохранение
+			
+			Console.WriteLine("готово"); // Сообщение о завершении работы программы
+			Console.ReadKey(true); 
+		}
+	}
+}</code></pre>
+
+
+Результат работы программы:
+!https://pp.userapi.com/c845417/v845417732/abe6f/SRtrWiWhMJY.jpg(Результат)!
