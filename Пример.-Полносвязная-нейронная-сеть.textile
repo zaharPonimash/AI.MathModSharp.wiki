@@ -1,0 +1,140 @@
+В этом примере рассматривается код простой нейронной сети которая состоит из 2-х слоев, первый слой(скрытый) состоит из 10 нейронов и имеет сигмоидальную активационную функцию. Второй слой выходной имеет 3 нейрона, softmax активация. Нейронная сеть распознает 3 типа сигналов:
+   1) Синус 3 Гц + цифровой белый шум
+   2) Прямоугольный 3 Гц + цифровой белый шум
+   3) Цифровой белый шум
+
+Ниже представлен графика синуса:
+!https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Activation_sinusoid.svg/2000px-Activation_sinusoid.svg.png(синус)!
+
+
+
+
+График прямоугольного сигнала:
+!http://img15.hostingpics.net/pics/567297signalcarr.png(rect)!
+
+
+Белый шум:
+!https://upload.wikimedia.org/wikipedia/commons/8/82/Chirp_noise.jpg(noise)!
+
+
+
+Пример распознавателя(код):
+
+<pre><code>using System;
+using AI.MathMod;
+using AI.MathMod.ML.NeuronNetwork; // Нейросети
+using AI.MathMod.AdditionalFunctions; // Доп. ф-ии
+using AI.MathMod.Signals; // Работа с цифровыми сигналами
+using System.Threading;
+
+
+namespace NeuralNet
+{
+	class Program
+	{
+		/// <summary>
+		/// Обучение нейронной сети
+		/// </summary>
+		/// <param name="net">Нейросеть</param>
+		/// <param name="n">Количество итераций обучения</param>
+		/// <param name="t">Отсчеты времени</param>
+		static void Train(Net net, int n, Vector t)
+		{
+			Vector sig; // Отсчеты сигнала
+			double eps = 0; // Ошибка
+			
+			for (int i = 0; i < n; i++)
+			{
+				Thread.Sleep(2); // Задержка, чтобы генератор случ. чисел сделал нов. послед.
+				sig = Signal.Sin(t, 3)+Statistic.randNorm(t.N); // Шум + синус частотой 3 Гц
+				eps += net.TrainClassifier(sig, 0); // Обучение НС запись ошибки класс 1
+				sig = Signal.Rect(t, 3)+Statistic.randNorm(t.N); // Шум + меандр с частотой 3 Гц
+				eps += net.TrainClassifier(sig, 1); // Обучение НС запись ошибки класс 2
+				sig = 2*Statistic.randNorm(t.N); // Просто шум
+				eps += net.TrainClassifier(sig, 2); // Обучение НС запись ошибки класс 3
+			}
+			
+			Console.WriteLine("Обучение на выборке {0} элементов, средняя ошибка {1}", n, eps/(3*n));
+		}
+	
+		
+		/// <summary>
+		/// Тестирование нейронной сети
+		/// </summary>
+		/// <param name="net">Нейросеть</param>
+		/// <param name="n">размер тестовой выборки</param>
+		/// <param name="t">Отсчеты времени</param>
+		static void Test(Net net, int n, Vector t)
+		{
+			Vector sig; // Отсчеты сигнала
+			double yes = 0; // правильно распознанные классы
+			
+			
+			for (int i = 0; i < n; i++)
+			{
+				Thread.Sleep(2); // Задержка, чтобы генератор случ. чисел сделал нов. послед.
+				sig = Signal.Sin(t, 3)+Statistic.randNorm(t.N); // Шум + синус частотой 3 Гц
+				if(GetClass(sig, net) == 0) yes ++; // Тестирование класса 1
+				sig = Signal.Rect(t, 3)+Statistic.randNorm(t.N); // Шум + меандр с частотой 3 Гц
+				if(GetClass(sig, net) == 1) yes ++; // Тестирование класса 2
+				sig = 2*Statistic.randNorm(t.N); // Просто шум
+				if(GetClass(sig, net) == 2) yes ++; // Тестирование класса 3
+			}	
+			
+			Console.WriteLine("Тестирование на выборке {0} элементов, точность {1}%", n, 100*(yes/(3*n)));
+		}
+		
+		/// <summary>
+		/// Получение метки класса в результате работы нейронки
+		/// </summary>
+		/// <param name="sig">Сигнал</param>
+		/// <param name="net">Нейросеть</param>
+		/// <returns>Метка класса</returns>
+		static int GetClass(Vector sig, Net net)
+		{
+			Vector outp = net.Output(sig); // Получаем выходной вектор с нейросети
+			double max = Statistic.MaximalValue(outp); // ищем максимальную активацию
+			
+			return (int)outp.IndexValue(max); // Ищем индекс (это и есть наш класс)
+		}
+		
+		
+		/// <summary>
+		/// Создание нейронной сети
+		/// </summary>
+		/// <param name="inpDim">Количество входов</param>
+		/// <param name="classCount">Количествой классов</param>
+		/// <returns>Нейросеть</returns>
+		static Net GetNet(int inpDim, int classCount)
+		{
+			Net net = new Net(); // Создание нейросети
+			net.Add(new Sigmoid(inpDim, 10)); // добавление сигмоидального скрытого слоя с 10 нейронами
+			net.Add(new Softmax(classCount)); // Выходной софтмакс слой
+			return net;
+		}
+		
+		// сновной метод(программа)			
+		public static void Main(string[] args)
+		{
+			Vector t = MathFunc.GenerateTheSequence(0, 0.005, 1); // отсчеты времени
+			Net net = GetNet(t.N, 3); // генерация нейронной сети
+			
+			// Обучение и тестирование на 23 эпохи
+			for (int i = 0; i < 23; i++)
+			{
+				Console.WriteLine("Эпоха №{0}: ", i+1); // Вывод номера эпохи
+				Train(net, 2, t); // Побучение  по 2 итерациям, по каждому классу
+				Test(net, 70, t); // Тестирование на 70 примерах
+			}
+			
+			Console.ReadKey(true); // Задержка экрана
+		}
+	}
+} </code></pre>
+
+
+Работа распознавателя:
+!https://pp.userapi.com/c846217/v846217518/ac6df/F08xYBuEmgw.jpg(результат)!
+
+
+Как видим, на 13-й эпохе нейросеть перестает ошибаться.
