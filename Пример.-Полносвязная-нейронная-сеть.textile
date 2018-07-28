@@ -21,11 +21,11 @@
 Пример распознавателя(код):
 
 <pre><code>using System;
+using System;
 using AI.MathMod;
 using AI.MathMod.ML.NeuronNetwork; // Нейросети
 using AI.MathMod.AdditionalFunctions; // Доп. ф-ии
 using AI.MathMod.Signals; // Работа с цифровыми сигналами
-using System.Threading;
 
 
 namespace NeuralNet
@@ -38,19 +38,18 @@ namespace NeuralNet
 		/// <param name="net">Нейросеть</param>
 		/// <param name="n">Количество итераций обучения</param>
 		/// <param name="t">Отсчеты времени</param>
-		static void Train(Net net, int n, Vector t)
+		static void Train(Random rnd, Net net, int n, Vector t)
 		{
 			Vector sig; // Отсчеты сигнала
 			double eps = 0; // Ошибка
 			
 			for (int i = 0; i < n; i++)
 			{
-				Thread.Sleep(2); // Задержка, чтобы генератор случ. чисел сделал нов. послед.
-				sig = Signal.Sin(t, 3)+Statistic.randNorm(t.N); // Шум + синус частотой 3 Гц
+				sig = Signal.Sin(t, 3)+Statistic.randNorm(t.N, rnd); // Шум + синус частотой 3 Гц
 				eps += net.TrainClassifier(sig, 0); // Обучение НС запись ошибки класс 1
-				sig = Signal.Rect(t, 3)+Statistic.randNorm(t.N); // Шум + меандр с частотой 3 Гц
+				sig = Signal.Rect(t, 3)+Statistic.randNorm(t.N, rnd); // Шум + меандр с частотой 3 Гц
 				eps += net.TrainClassifier(sig, 1); // Обучение НС запись ошибки класс 2
-				sig = 2*Statistic.randNorm(t.N); // Просто шум
+				sig = Statistic.randNorm(t.N, rnd); // Просто шум
 				eps += net.TrainClassifier(sig, 2); // Обучение НС запись ошибки класс 3
 			}
 			
@@ -64,7 +63,7 @@ namespace NeuralNet
 		/// <param name="net">Нейросеть</param>
 		/// <param name="n">размер тестовой выборки</param>
 		/// <param name="t">Отсчеты времени</param>
-		static void Test(Net net, int n, Vector t)
+		static void Test(Random rnd, Net net, int n, Vector t)
 		{
 			Vector sig; // Отсчеты сигнала
 			double yes = 0; // правильно распознанные классы
@@ -72,12 +71,11 @@ namespace NeuralNet
 			
 			for (int i = 0; i < n; i++)
 			{
-				Thread.Sleep(2); // Задержка, чтобы генератор случ. чисел сделал нов. послед.
-				sig = Signal.Sin(t, 3)+Statistic.randNorm(t.N); // Шум + синус частотой 3 Гц
+				sig = Signal.Sin(t, 3)+Statistic.randNorm(t.N, rnd); // Шум + синус частотой 3 Гц
 				if(GetClass(sig, net) == 0) yes ++; // Тестирование класса 1
-				sig = Signal.Rect(t, 3)+Statistic.randNorm(t.N); // Шум + меандр с частотой 3 Гц
+				sig = Signal.Rect(t, 3)+Statistic.randNorm(t.N, rnd); // Шум + меандр с частотой 3 Гц
 				if(GetClass(sig, net) == 1) yes ++; // Тестирование класса 2
-				sig = 2*Statistic.randNorm(t.N); // Просто шум
+				sig = Statistic.randNorm(t.N, rnd); // Просто шум
 				if(GetClass(sig, net) == 2) yes ++; // Тестирование класса 3
 			}	
 			
@@ -110,31 +108,38 @@ namespace NeuralNet
 			Net net = new Net(); // Создание нейросети
 			net.Add(new Sigmoid(inpDim, 10)); // добавление сигмоидального скрытого слоя с 10 нейронами
 			net.Add(new Softmax(classCount)); // Выходной софтмакс слой
+			Console.WriteLine("Learning Rate: {0}", net.LerningRate); // Вывод рассчитанной скорости обучение
+			net.LerningRate = 0.00005; // Установка своей
+			net.Moment = 0.8; // Установка момента
+			Console.WriteLine("Learning Rate: {0}", net.LerningRate); // Вывод новой скорости
 			return net;
 		}
 		
 		// сновной метод(программа)			
 		public static void Main(string[] args)
 		{
+			
+			Random rnd = new Random(10);
 			Vector t = MathFunc.GenerateTheSequence(0, 0.005, 1); // отсчеты времени
 			Net net = GetNet(t.N, 3); // генерация нейронной сети
 			
 			// Обучение и тестирование на 23 эпохи
-			for (int i = 0; i < 23; i++)
+			for (int i = 0; i < 200; i++)
 			{
 				Console.WriteLine("Эпоха №{0}: ", i+1); // Вывод номера эпохи
-				Train(net, 2, t); // Побучение  по 2 итерациям, по каждому классу
-				Test(net, 70, t); // Тестирование на 70 примерах
+				Train(rnd, net, 5, t); // Побучение  по 5 итерациям, по каждому классу
+				Test(rnd, net, 170, t); // Тестирование на 170 примерах
 			}
 			
 			Console.ReadKey(true); // Задержка экрана
 		}
 	}
-} </code></pre>
+}
+</code></pre>
 
 
 Работа распознавателя:
-!https://pp.userapi.com/c846217/v846217518/ac6df/F08xYBuEmgw.jpg(результат)!
+!https://pp.userapi.com/c844722/v844722090/b7d38/Hj7L7Ox0n6g.jpg(результат)!
 
 
-Как видим, на 13-й эпохе нейросеть перестает ошибаться.
+Как видим, на 41-й эпохе нейросеть перестает ошибаться.
